@@ -43,7 +43,12 @@ export default function PriceSheet() {
             <span>{toman ? `${fa(toman)} تومان` : ""}</span>
             <span dir="ltr">{toman && usd(toman, rate) ? `≈ ${usd(toman, rate)}` : ""}</span>
           </div>
-          {last && (
+          {it.kind === "big" && it.est_toman > 0 && (
+            <button type="button" className="chip self-start" onClick={() => setVal(String(it.est_toman))}>
+              🎯 قیمت هدف {short(it.est_toman)} تومان بود
+            </button>
+          )}
+          {last && it.kind !== "big" && (
             <button type="button" className="chip self-start" onClick={() => setVal(String(last))}>
               💡 دفعه قبل {short(last)} تومان بود
             </button>

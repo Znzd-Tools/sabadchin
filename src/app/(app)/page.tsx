@@ -91,6 +91,20 @@ export default function Home() {
           <span className="text-2xl">‹</span>
         </Link>
 
+        {/* big purchases */}
+        <Link href="/big" className="card flex items-center gap-4 p-4" style={{ background: "#C9D6FF" }}>
+          <div className="text-4xl">📽️</div>
+          <div className="flex-1">
+            <div className="font-display text-xl">خرید بزرگ</div>
+            <div className="text-xs font-bold text-ink-soft">
+              {s.bigItems.filter((i) => i.status === "todo").length > 0
+                ? `${fa(s.bigItems.filter((i) => i.status === "todo").length)} مورد تو لیست آرزو · جدا از بودجه ماهانه`
+                : "لوازم خونه و خریدای یک‌باره، جدا از بودجه ماهانه"}
+            </div>
+          </div>
+          <span className="text-2xl">‹</span>
+        </Link>
+
         {/* reward fund */}
         <Link href="/fun" className="card flex items-center gap-4 p-4" style={{ background: "#E3DBFF" }}>
           <div className="wobble text-5xl">{goal?.emoji ?? "🎉"}</div>

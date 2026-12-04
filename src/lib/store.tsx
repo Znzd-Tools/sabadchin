@@ -22,6 +22,9 @@ export type Item = {
   bought_by: string | null;
   created_by: string;
   created_at: string;
+  kind: "regular" | "big";
+  url: string | null;
+  usd_price: number | null;
 };
 export type Budget = { family_id: string; category: string; month: string; amount_toman: number; rate?: number | null };
 export type BudgetSuggestion = { toman: number; usd: number | null; basis: string; prevToman: number };
@@ -41,6 +44,8 @@ export type NewItem = {
   qty?: number;
   est_toman: number;
   bought?: boolean;
+  kind?: "regular" | "big";
+  url?: string;
 };
 
 type Ctx = {
@@ -48,7 +53,8 @@ type Ctx = {
   me: Member;
   members: Member[];
   nameOf: (uid: string | null) => string;
-  items: Item[];
+  items: Item[]; // regular items only: everything monthly (list, plan, budget) uses this
+  bigItems: Item[]; // one-off big purchases, kept out of all monthly maths
   budgets: Budget[];
   goals: Goal[];
   moves: Move[];
@@ -110,7 +116,9 @@ export function StoreProvider({
 }) {
   const sb = useMemo(() => supabaseBrowser(), []);
   const [family, setFamily] = useState(f0);
-  const [items, setItems] = useState<Item[]>([]);
+  const [allItems, setItems] = useState<Item[]>([]);
+  const items = useMemo(() => allItems.filter((i) => i.kind !== "big"), [allItems]);
+  const bigItems = useMemo(() => allItems.filter((i) => i.kind === "big"), [allItems]);
   const [budgets, setBudgets] = useState<Budget[]>([]);
   const [goals, setGoals] = useState<Goal[]>([]);
   const [moves, setMoves] = useState<Move[]>([]);
@@ -367,6 +375,9 @@ export function StoreProvider({
       bought_at: n.bought ? now : null,
       bought_by: n.bought ? me.user_id : null,
       created_by: me.user_id,
+      kind: n.kind ?? "regular",
+      url: n.url?.trim() || null,
+      usd_price: n.kind === "big" && lastRate.current && n.est_toman > 0 ? n.est_toman / lastRate.current : null,
     };
     const tmp: Item = { ...(row as unknown as Item), id: `tmp-${now}`, created_at: now };
     setItems((p) => [tmp, ...p]);
@@ -388,7 +399,7 @@ export function StoreProvider({
   };
 
   const markBought: Ctx["markBought"] = async (id, actual) => {
-    const it = items.find((i) => i.id === id);
+    const it = allItems.find((i) => i.id === id);
     await updateItem(id, {
       status: "bought",
       bought_at: new Date().toISOString(),
@@ -400,9 +411,10 @@ export function StoreProvider({
 
   // Tap "bought": if the item has no price yet, ask for it (optional); otherwise just mark it.
   const buy: Ctx["buy"] = async (id) => {
-    const it = items.find((i) => i.id === id);
+    const it = allItems.find((i) => i.id === id);
     if (!it) return;
-    if (it.est_toman > 0) return markBought(id);
+    // Big purchases always ask: the final price often differs from the wish-list price.
+    if (it.kind !== "big" && it.est_toman > 0) return markBought(id);
     setAskingPrice(it);
   };
   const answerPrice: Ctx["answerPrice"] = async (price) => {
@@ -481,7 +493,7 @@ export function StoreProvider({
   };
 
   const value: Ctx = {
-    family, me, members, nameOf, items, budgets, goals, moves, rate, rateInfo, setManualRate, ready, month,
+    family, me, members, nameOf, items, bigItems, budgets, goals, moves, rate, rateInfo, setManualRate, ready, month,
     spentIn, budgetFor, totalBudget, isManual, budgetSuggestion, acceptBudget, fund,
     addItem, updateItem, removeItem, markBought, lastPrice, buy, askingPrice, answerPrice, undoBought, setTotalBudget, setCategoryBudget,
     addGoal, activateGoal, removeGoal, addMove, setRewardPct, signOut,
